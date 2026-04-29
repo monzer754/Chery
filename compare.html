@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Compare Cars — Chery</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdn.boxicons.com/3.0.8/fonts/basic/boxicons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <style>
+        /* ===== COMPARE PAGE STYLES ===== */
+
+        .compare-page {
+            padding-top: 8rem;
+            min-height: 100vh;
+            background: var(--bg-light--);
+        }
+
+        /* ---- Page Hero ---- */
+        .compare-hero {
+            background: linear-gradient(135deg, var(--text-dark--) 0%, #1e293b 100%);
+            padding: 5rem 2rem 6rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .compare-hero::before {
+            content: 'COMPARE';
+            position: absolute;
+            font-family: var(--font-family--);
+            font-size: 14rem;
+            color: rgba(255,255,255,0.03);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            white-space: nowrap;
+            pointer-events: none;
+            letter-spacing: 20px;
+        }
+
+        .compare-hero h1 {
+            font-family: var(--font-family--);
+            font-size: 4.5rem;
+            color: #fff;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 1rem;
+            position: relative;
+        }
+
+        .compare-hero h1 span { color: var(--primary--); }
+
+        .compare-hero p {
+            font-size: 1.6rem;
+            color: rgba(255,255,255,0.55);
+            position: relative;
+        }
+
+        /* ---- Step indicator ---- */
+        .steps-bar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0;
+            max-width: 500px;
+            margin: 3rem auto 0;
+            position: relative;
+        }
+
+        .step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .step-circle {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.1);
+            border: 2px solid rgba(255,255,255,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            color: rgba(255,255,255,0.5);
+            font-family: var(--font-family--);
+            transition: all 0.4s ease;
+        }
+
+        .step.active .step-circle {
+            background: var(--primary--);
+            border-color: var(--primary--);
+            color: #fff;
+            box-shadow: 0 0 0 6px rgba(239,68,68,0.2);
+        }
+
+        .step.done .step-circle {
+            background: #10b981;
+            border-color: #10b981;
+            color: #fff;
+        }
+
+        .step-label {
+            font-size: 1.1rem;
+            color: rgba(255,255,255,0.45);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .step.active .step-label { color: rgba(255,255,255,0.9); }
+
+        .step-line {
+            width: 80px;
+            height: 2px;
+            background: rgba(255,255,255,0.1);
+            margin-bottom: 2rem;
+        }
+
+        .step-line.done { background: #10b981; }
+
+        /* ---- Selection Area ---- */
+        .compare-container {
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 4rem 2rem;
+        }
+
+        .selection-area {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 4rem;
+        }
+
+        .car-slot {
+            background: var(--bg-white--);
+            border-radius: 16px;
+            border: 2px dashed rgba(0,0,0,0.12);
+            min-height: 220px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+
+        .car-slot.has-car {
+            border: 2px solid rgba(239,68,68,0.2);
+            background: #fff;
+        }
+
+        .car-slot.highlight {
+            border-color: var(--primary--);
+            box-shadow: 0 0 0 4px rgba(239,68,68,0.1);
+        }
+
+        .slot-empty {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+            color: var(--text-muted--);
+            cursor: pointer;
+            padding: 2rem;
+            width: 100%;
+            height: 100%;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .slot-empty:hover { color: var(--primary--); }
+
+        .slot-empty i {
+            font-size: 3rem;
+            opacity: 0.4;
+        }
+
+        .slot-empty span {
+            font-size: 1.4rem;
+            font-weight: 500;
+        }
+
+        .slot-number {
+            position: absolute;
+            top: 12px;
+            left: 14px;
+            font-size: 1rem;
+            color: var(--text-muted--);
+            font-family: var(--font-family--);
+            opacity: 0.5;
+        }
+
+        .slot-car-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem 1.5rem 1.5rem;
+            width: 100%;
+        }
+
+        .slot-car-img {
+            width: 100%;
+            height: 120px;
+            object-fit: contain;
+            margin-bottom: 1rem;
+            filter: drop-shadow(0 6px 12px rgba(0,0,0,0.12));
+        }
+
+        .slot-car-img-placeholder {
+            width: 100%;
+            height: 120px;
+            background: linear-gradient(135deg, var(--bg-light--), #e2e8f0);
+            border-radius: 10px;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+            opacity: 0.4;
+        }
+
+        .slot-car-name {
+            font-family: var(--font-family--);
+            font-size: 1.8rem;
+            color: var(--text-dark--);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 0.3rem;
+        }
+
+        .slot-car-price {
+            font-size: 1.3rem;
+            color: var(--primary--);
+            font-weight: 700;
+            margin-bottom: 1rem;
+        }
+
+        .slot-remove-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: rgba(239,68,68,0.1);
+            color: var(--primary--);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: all 0.2s ease;
+            border: none;
+        }
+
+        .slot-remove-btn:hover {
+            background: var(--primary--);
+            color: #fff;
+        }
+
+        /* ---- Car Picker Modal ---- */
+        .picker-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15,23,42,0.75);
+            backdrop-filter: blur(6px);
+            z-index: 3000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .picker-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .picker-box {
+            background: #fff;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 680px;
+            max-height: 80vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transform: scale(0.92) translateY(20px);
+            transition: transform 0.3s ease;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.2);
+        }
+
+        .picker-overlay.active .picker-box {
+            transform: scale(1) translateY(0);
+        }
+
+        .picker-header {
+            padding: 2rem 2.5rem 1.5rem;
+            border-bottom: 1px solid rgba(0,0,0,0.06);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .picker-header h3 {
+            font-family: var(--font-family--);
+            font-size: 2.2rem;
+            color: var(--text-dark--);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .picker-close {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: var(--bg-light--);
+            color: var(--text-muted--);
+            font-size: 1.6rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .picker-close:hover { background: var(--primary--); color: #fff; }
+
+        .picker-search {
+            padding: 1.5rem 2.5rem;
+            border-bottom: 1px solid rgba(0,0,0,0.06);
+        }
+
+        .picker-search input {
+            width: 100%;
+            padding: 1rem 1.5rem 1rem 4rem;
+            background: var(--bg-light--);
+            border: 2px solid transparent;
+            border-radius: 50px;
+            font-size: 1.5rem;
+            color: var(--text-dark--);
+            transition: all 0.3s ease;
+        }
+
+        .picker-search input:focus {
+            background: #fff;
+            border-color: var(--primary--);
+            box-shadow: 0 0 0 4px rgba(239,68,68,0.1);
+        }
+
+        .picker-search-wrap {
+            position: relative;
+        }
+
+        .picker-search-wrap i {
+            position: absolute;
+            left: 1.5rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted--);
+            font-size: 1.4rem;
+        }
+
+        .picker-grid {
+            padding: 1.5rem 2.5rem 2rem;
+            overflow-y: auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.2rem;
+        }
+
+        .picker-car-item {
+            display: flex;
+            align-items: center;
+            gap: 1.2rem;
+            padding: 1.2rem 1.5rem;
+            border-radius: 12px;
+            border: 1.5px solid rgba(0,0,0,0.07);
+            cursor: pointer;
+            transition: all 0.25s ease;
+            background: var(--bg-light--);
+        }
+
+        .picker-car-item:hover {
+            border-color: var(--primary--);
+            background: #fff;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(239,68,68,0.12);
+        }
+
+        .picker-car-item.selected {
+            border-color: var(--primary--);
+            background: rgba(239,68,68,0.04);
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .picker-car-thumb {
+            width: 60px;
+            height: 40px;
+            object-fit: contain;
+            flex-shrink: 0;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));
+        }
+
+        .picker-car-thumb-placeholder {
+            width: 60px;
+            height: 40px;
+            background: #e2e8f0;
+            border-radius: 6px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+        }
+
+        .picker-car-info { flex: 1; }
+
+        .picker-car-info h4 {
+            font-size: 1.4rem;
+            font-family: var(--font-family--);
+            color: var(--text-dark--);
+            text-transform: uppercase;
+            margin-bottom: 0.2rem;
+        }
+
+        .picker-car-info span {
+            font-size: 1.2rem;
+            color: var(--primary--);
+            font-weight: 600;
+        }
+
+        .picker-car-fuel {
+            font-size: 1rem;
+            color: var(--text-muted--);
+            padding: 0.2rem 0.8rem;
+            background: #fff;
+            border-radius: 20px;
+            border: 1px solid rgba(0,0,0,0.08);
+        }
+
+        /* ---- Compare Button ---- */
+        .compare-action-bar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 2rem;
+            margin-bottom: 5rem;
+        }
+
+        .compare-count-badge {
+            font-size: 1.4rem;
+            color: var(--text-muted--);
+        }
+
+        .compare-count-badge span {
+            color: var(--primary--);
+            font-weight: 700;
+            font-size: 1.8rem;
+        }
+
+        .compare-now-btn {
+            padding: 1.4rem 4rem;
+            font-size: 1.6rem;
+            font-family: var(--font-family--);
+            letter-spacing: 1px;
+            color: #fff;
+            background: var(--primary--);
+            border-radius: 50px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 6px 20px rgba(239,68,68,0.3);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .compare-now-btn:hover {
+            background: var(--primary-dark--);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(239,68,68,0.4);
+        }
+
+        .compare-now-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .reset-btn {
+            padding: 1.2rem 2.5rem;
+            font-size: 1.4rem;
+            color: var(--text-muted--);
+            background: transparent;
+            border: 2px solid rgba(0,0,0,0.1);
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .reset-btn:hover { border-color: var(--primary--); color: var(--primary--); }
+
+        /* ---- Results Section ---- */
+        .compare-results {
+            display: none;
+            animation: fadeInUp 0.5s ease;
+        }
+
+        .compare-results.visible { display: block; }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Cars Header in results */
+        .results-cars-header {
+            display: grid;
+            gap: 2rem;
+            margin-bottom: 3rem;
+            background: var(--bg-white--);
+            border-radius: 16px;
+            padding: 2.5rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+        }
+
+        .results-car-col {
+            text-align: center;
+        }
+
+        .results-car-col img {
+            height: 100px;
+            object-fit: contain;
+            margin-bottom: 1rem;
+            filter: drop-shadow(0 6px 12px rgba(0,0,0,0.1));
+        }
+
+        .results-car-col .car-label-img {
+            height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 5rem;
+            margin-bottom: 1rem;
+        }
+
+        .results-car-col h3 {
+            font-family: var(--font-family--);
+            font-size: 1.8rem;
+            color: var(--text-dark--);
+            text-transform: uppercase;
+            margin-bottom: 0.3rem;
+        }
+
+        .results-car-col .price-tag {
+            font-size: 1.4rem;
+            color: var(--primary--);
+            font-weight: 700;
+        }
+
+        .color-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 6px;
+            vertical-align: middle;
+        }
+
+        /* Tabs */
+        .results-tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 2.5rem;
+            background: var(--bg-white--);
+            padding: 0.5rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 1rem;
+            font-size: 1.4rem;
+            font-family: var(--font-body--);
+            font-weight: 600;
+            color: var(--text-muted--);
+            background: transparent;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+        }
+
+        .tab-btn.active {
+            background: var(--primary--);
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(239,68,68,0.3);
+        }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeInUp 0.3s ease; }
+
+        /* Table Tab */
+        .compare-table-wrap {
+            background: var(--bg-white--);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+        }
+
+        .compare-table-row {
+            display: grid;
+            align-items: center;
+            padding: 1.5rem 2.5rem;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+            transition: background 0.2s;
+        }
+
+        .compare-table-row:last-child { border-bottom: none; }
+        .compare-table-row:hover { background: var(--bg-light--); }
+
+        .compare-table-row.header-row {
+            background: var(--text-dark--);
+            padding: 1.2rem 2.5rem;
+        }
+
+        .compare-table-row.section-row {
+            background: var(--bg-light--);
+            padding: 0.8rem 2.5rem;
+        }
+
+        .row-label {
+            font-size: 1.3rem;
+            color: var(--text-muted--);
+            font-weight: 500;
+        }
+
+        .header-row .row-label {
+            color: rgba(255,255,255,0.5);
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .section-row .row-label {
+            font-size: 1.2rem;
+            color: var(--text-dark--);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .row-val {
+            font-size: 1.4rem;
+            color: var(--text-dark--);
+            text-align: center;
+        }
+
+        .header-row .row-val {
+            font-family: var(--font-family--);
+            font-size: 1.5rem;
+            color: #fff;
+            text-transform: uppercase;
+        }
+
+        .row-val.best {
+            color: #10b981;
+            font-weight: 700;
+        }
+
+        .row-val.worst { color: var(--primary--); }
+
+        .bar-cell {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .bar-mini {
+            height: 6px;
+            background: var(--bg-light--);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .bar-mini-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 1s ease;
+        }
+
+        .bar-mini-val {
+            font-size: 1.1rem;
+            color: var(--text-muted--);
+            text-align: right;
+        }
+
+        /* Chart Tab */
+        .chart-section {
+            background: var(--bg-white--);
+            border-radius: 16px;
+            padding: 3rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+        }
+
+        .chart-title {
+            font-family: var(--font-family--);
+            font-size: 2rem;
+            color: var(--text-dark--);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .chart-wrap {
+            max-width: 500px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .chart-legend {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-top: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            font-size: 1.3rem;
+            color: var(--text-muted--);
+        }
+
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        /* Winner Badge */
+        .winner-section {
+            margin-top: 3rem;
+            background: linear-gradient(135deg, var(--text-dark--), #1e293b);
+            border-radius: 16px;
+            padding: 3rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .winner-section::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 50% 50%, rgba(239,68,68,0.1), transparent 70%);
+        }
+
+        .winner-label {
+            font-size: 1.2rem;
+            color: rgba(255,255,255,0.4);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 1rem;
+        }
+
+        .winner-name {
+            font-family: var(--font-family--);
+            font-size: 3.5rem;
+            color: #fff;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 0.5rem;
+        }
+
+        .winner-name span { color: var(--primary--); }
+
+        .winner-reason {
+            font-size: 1.4rem;
+            color: rgba(255,255,255,0.55);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .selection-area { grid-template-columns: 1fr; }
+            .picker-grid { grid-template-columns: 1fr; }
+            .compare-hero h1 { font-size: 3rem; }
+            .compare-table-row { padding: 1.2rem 1.5rem; }
+            .results-tabs { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header class="header">
+        <section class="flex">
+            <div class="logo-container">
+                <div id="menu-btn" class="fas fa-bars-staggered"></div>
+                <a href="index.html" class="logo-brand">
+                    <span class="logo">Chery</span>
+                </a>
+            </div>
+            <nav class="navbar-desktop">
+                <div class="nav-item">
+                    <a href="#" class="nav-link">Cars <i class="fas fa-chevron-down"></i></a>
+                    <div class="dropdown">
+                        <a href="compare.html">Compare Cars</a>
+                        <a href="#">Upcoming Models</a>
+                    </div>
+                </div>
+                <div class="nav-item">
+                    <a href="#" class="nav-link">Services <i class="fas fa-chevron-down"></i></a>
+                    <div class="dropdown">
+                        <a href="#">Test Drive Booking</a>
+                        <a href="#">Car Loan Calculator</a>
+                        <a href="#">Insurance Info</a>
+                        <a href="#">Maintenance Guide</a>
+                    </div>
+                </div>
+                <div class="nav-item">
+                    <a href="#" class="nav-link">Dealers <i class="fas fa-chevron-down"></i></a>
+                    <div class="dropdown">
+                        <a href="#">View Dealerships</a>
+                        <a href="#">Contact Dealers</a>
+                    </div>
+                </div>
+                <div class="nav-item">
+                    <a href="#" class="nav-link">Others</a>
+                </div>
+            </nav>
+            <div class="actions-container">
+                <a href="index.html" style="font-size:1.4rem; color:var(--text-muted--); font-weight:500; display:flex; align-items:center; gap:0.5rem;">
+                    <i class="fas fa-arrow-left"></i> Back to Home
+                </a>
+            </div>
+        </section>
+    </header>
+
+    <!-- Sidebar -->
+    <div class="side-bar">
+        <nav class="navbar-mobile">
+            <div id="close-btn"><i class="fas fa-angle-left"></i>Close Menu</div>
+            <div class="Title">Cars</div>
+            <div class="row">
+                <a href="compare.html">Compare Cars</a>
+                <a href="#">Upcoming Models</a>
+            </div>
+            <div class="Title">Services</div>
+            <div class="row">
+                <a href="#">Test Drive Booking</a>
+                <a href="#">Car Loan Calculator</a>
+            </div>
+        </nav>
+    </div>
+
+    <!-- ======= MAIN COMPARE PAGE ======= -->
+    <main class="compare-page">
+
+        <!-- Hero -->
+        <div class="compare-hero">
+            <h1>Compare <span>Cars</span></h1>
+            <p>اختار العربيات اللي عايز تقارن بينهم وشوف الفرق</p>
+
+            <div class="steps-bar">
+                <div class="step active" id="step1">
+                    <div class="step-circle">1</div>
+                    <span class="step-label">اختار</span>
+                </div>
+                <div class="step-line" id="line1"></div>
+                <div class="step" id="step2">
+                    <div class="step-circle">2</div>
+                    <span class="step-label">قارن</span>
+                </div>
+                <div class="step-line" id="line2"></div>
+                <div class="step" id="step3">
+                    <div class="step-circle">3</div>
+                    <span class="step-label">النتيجة</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="compare-container">
+
+            <!-- Slots -->
+            <div class="selection-area" id="selection-area">
+                <!-- Slot 1 -->
+                <div class="car-slot" id="slot-0">
+                    <span class="slot-number">01</span>
+                    <div class="slot-empty" onclick="openPicker(0)">
+                        <i class="fas fa-car"></i>
+                        <span>اختار عربية</span>
+                    </div>
+                </div>
+                <!-- Slot 2 -->
+                <div class="car-slot" id="slot-1">
+                    <span class="slot-number">02</span>
+                    <div class="slot-empty" onclick="openPicker(1)">
+                        <i class="fas fa-car"></i>
+                        <span>اختار عربية</span>
+                    </div>
+                </div>
+                <!-- Slot 3 -->
+                <div class="car-slot" id="slot-2">
+                    <span class="slot-number">03</span>
+                    <div class="slot-empty" onclick="openPicker(2)">
+                        <i class="fas fa-car"></i>
+                        <span>اختار عربية (اختياري)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Bar -->
+            <div class="compare-action-bar">
+                <div class="compare-count-badge">
+                    تم اختيار <span id="selected-count">0</span> عربية
+                </div>
+                <button class="compare-now-btn" id="compare-btn" onclick="runComparison()" disabled>
+                    <i class="fas fa-balance-scale"></i> قارن دلوقتي
+                </button>
+                <button class="reset-btn" onclick="resetAll()">
+                    <i class="fas fa-rotate-left"></i> إعادة
+                </button>
+            </div>
+
+            <!-- Results -->
+            <div class="compare-results" id="compare-results">
+
+                <!-- Cars Header -->
+                <div class="results-cars-header" id="results-header"></div>
+
+                <!-- Tabs -->
+                <div class="results-tabs">
+                    <button class="tab-btn active" onclick="switchTab('table')">
+                        <i class="fas fa-table"></i> جدول المقارنة
+                    </button>
+                    <button class="tab-btn" onclick="switchTab('chart')">
+                        <i class="fas fa-chart-radar"></i> Radar Chart
+                    </button>
+                </div>
+
+                <!-- Table Tab -->
+                <div class="tab-content active" id="tab-table">
+                    <div class="compare-table-wrap" id="compare-table"></div>
+                </div>
+
+                <!-- Chart Tab -->
+                <div class="tab-content" id="tab-chart">
+                    <div class="chart-section">
+                        <div class="chart-title">مقارنة بصرية للمواصفات</div>
+                        <div class="chart-wrap">
+                            <canvas id="radarChart"></canvas>
+                        </div>
+                        <div class="chart-legend" id="chart-legend"></div>
+                    </div>
+                </div>
+
+                <!-- Winner -->
+                <div class="winner-section" id="winner-section"></div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Car Picker Modal -->
+    <div class="picker-overlay" id="picker-overlay">
+        <div class="picker-box">
+            <div class="picker-header">
+                <h3>اختار عربية</h3>
+                <button class="picker-close" onclick="closePicker()"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="picker-search">
+                <div class="picker-search-wrap">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="picker-search-input" placeholder="ابحث باسم العربية..." oninput="filterPicker(this.value)">
+                </div>
+            </div>
+            <div class="picker-grid" id="picker-grid"></div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+
+    <script>
+    // ======= DATA =======
+    const allCars = [
+        { name: "Tiggo 9",         img: "img/Tiggo 9.png",         price: "2,100,000 EGP", priceNum: 2100000, year: "2026", fuel: "Hybrid",   trans: "Automatic", range: "800 km",  rangeNum: 800,  power: 85, economy: 70, comfort: 90, safety: 88, tag: "New" },
+        { name: "eQ7",             img: "img/eQ7.png",             price: "1,850,000 EGP", priceNum: 1850000, year: "2025", fuel: "Electric", trans: "Automatic", range: "500 km",  rangeNum: 500,  power: 80, economy: 95, comfort: 88, safety: 92, tag: "Electric" },
+        { name: "Tiggo 8 Pro Max", img: "img/Tiggo 8 Pro Max.png", price: "1,650,000 EGP", priceNum: 1650000, year: "2025", fuel: "Petrol",   trans: "Automatic", range: "700 km",  rangeNum: 700,  power: 78, economy: 65, comfort: 85, safety: 82, tag: "" },
+        { name: "Tiggo 8",         img: "img/tiggo8.png",          price: "1,155,000 EGP", priceNum: 1155000, year: "2026", fuel: "Petrol",   trans: "Automatic", range: "560 km",  rangeNum: 560,  power: 90, economy: 80, comfort: 75, safety: 85, tag: "" },
+        { name: "Tiggo 7 Pro Max", img: "img/Tiggo 7 Pro Max.png", price: "1,350,000 EGP", priceNum: 1350000, year: "2025", fuel: "Petrol",   trans: "Automatic", range: "650 km",  rangeNum: 650,  power: 72, economy: 68, comfort: 80, safety: 80, tag: "" },
+        { name: "Tiggo 4 Pro",     img: "img/Tiggo 4 Pro.png",     price: "1,055,000 EGP", priceNum: 1055000, year: "2026", fuel: "Petrol",   trans: "Automatic", range: "520 km",  rangeNum: 520,  power: 90, economy: 70, comfort: 75, safety: 60, tag: "" },
+        { name: "Arrizo 8",        img: "img/Arrizo 8.png",        price: "1,150,000 EGP", priceNum: 1150000, year: "2025", fuel: "Petrol",   trans: "Automatic", range: "600 km",  rangeNum: 600,  power: 70, economy: 72, comfort: 78, safety: 79, tag: "" },
+        { name: "Arrizo 6 GT",     img: "img/arrizo 6 gt.png",     price: "989,000 EGP",   priceNum: 989000,  year: "2026", fuel: "Petrol",   trans: "Automatic", range: "550 km",  rangeNum: 550,  power: 60, economy: 85, comfort: 70, safety: 60, tag: "" },
+        { name: "Arrizo 5",        img: "img/arrizo 5.png",        price: "675,000 EGP",   priceNum: 675000,  year: "2026", fuel: "Petrol",   trans: "Automatic", range: "430 km",  rangeNum: 430,  power: 70, economy: 85, comfort: 75, safety: 60, tag: "" },
+    ];
+
+    const COLORS = ['#EF4444', '#3B82F6', '#10b981'];
+    const COLORS_BG = ['rgba(239,68,68,0.15)', 'rgba(59,130,246,0.15)', 'rgba(16,185,129,0.15)'];
+
+    let selectedSlot = null;
+    let slots = [null, null, null];
+    let radarChartInstance = null;
+
+    // ======= PICKER =======
+    function openPicker(slotIndex) {
+        selectedSlot = slotIndex;
+        document.getElementById('picker-overlay').classList.add('active');
+        document.getElementById('picker-search-input').value = '';
+        renderPickerGrid(allCars);
+        setTimeout(() => document.getElementById('picker-search-input').focus(), 300);
+    }
+
+    function closePicker() {
+        document.getElementById('picker-overlay').classList.remove('active');
+        selectedSlot = null;
+    }
+
+    function filterPicker(query) {
+        const filtered = allCars.filter(c => c.name.toLowerCase().includes(query.toLowerCase()));
+        renderPickerGrid(filtered);
+    }
+
+    function renderPickerGrid(cars) {
+        const grid = document.getElementById('picker-grid');
+        grid.innerHTML = '';
+        cars.forEach((car, i) => {
+            const realIndex = allCars.indexOf(car);
+            const isSelected = slots.includes(car);
+            const item = document.createElement('div');
+            item.className = 'picker-car-item' + (isSelected ? ' selected' : '');
+            item.innerHTML = `
+                <img src="${car.img}" alt="${car.name}" class="picker-car-thumb" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+                <div class="picker-car-thumb-placeholder" style="display:none">🚗</div>
+                <div class="picker-car-info">
+                    <h4>${car.name}</h4>
+                    <span>${car.price}</span>
+                </div>
+                <div class="picker-car-fuel">${car.fuel}</div>
+            `;
+            if (!isSelected) {
+                item.onclick = () => selectCar(car);
+            }
+            grid.appendChild(item);
+        });
+    }
+
+    function selectCar(car) {
+        slots[selectedSlot] = car;
+        closePicker();
+        renderSlots();
+        updateUI();
+    }
+
+    // ======= SLOTS =======
+    function renderSlots() {
+        slots.forEach((car, i) => {
+            const slot = document.getElementById('slot-' + i);
+            if (car) {
+                slot.classList.add('has-car');
+                slot.innerHTML = `
+                    <span class="slot-number">0${i+1}</span>
+                    <button class="slot-remove-btn" onclick="removeCar(${i})"><i class="fas fa-times"></i></button>
+                    <div class="slot-car-content">
+                        <img src="${car.img}" alt="${car.name}" class="slot-car-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+                        <div class="slot-car-img-placeholder" style="display:none">🚗</div>
+                        <div class="slot-car-name">${car.name}</div>
+                        <div class="slot-car-price">${car.price}</div>
+                    </div>
+                `;
+            } else {
+                slot.classList.remove('has-car');
+                const label = i === 2 ? 'اختار عربية (اختياري)' : 'اختار عربية';
+                slot.innerHTML = `
+                    <span class="slot-number">0${i+1}</span>
+                    <div class="slot-empty" onclick="openPicker(${i})">
+                        <i class="fas fa-car"></i>
+                        <span>${label}</span>
+                    </div>
+                `;
+            }
+        });
+    }
+
+    function removeCar(i) {
+        slots[i] = null;
+        renderSlots();
+        updateUI();
+        hideResults();
+    }
+
+    function updateUI() {
+        const count = slots.filter(s => s !== null).length;
+        document.getElementById('selected-count').textContent = count;
+        document.getElementById('compare-btn').disabled = count < 2;
+
+        // Update steps
+        document.getElementById('step1').className = 'step ' + (count > 0 ? 'done' : 'active');
+        document.getElementById('step2').className = 'step ' + (count >= 2 ? 'active' : '');
+        document.getElementById('line1').className = 'step-line ' + (count > 0 ? 'done' : '');
+    }
+
+    function resetAll() {
+        slots = [null, null, null];
+        renderSlots();
+        updateUI();
+        hideResults();
+    }
+
+    function hideResults() {
+        document.getElementById('compare-results').classList.remove('visible');
+    }
+
+    // ======= COMPARISON =======
+    function runComparison() {
+        const activeCars = slots.filter(s => s !== null);
+        if (activeCars.length < 2) return;
+
+        buildResultsHeader(activeCars);
+        buildTable(activeCars);
+        buildRadarChart(activeCars);
+        buildWinner(activeCars);
+
+        document.getElementById('compare-results').classList.add('visible');
+        document.getElementById('compare-results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+        // Steps
+        document.getElementById('step2').className = 'step done';
+        document.getElementById('line2').className = 'step-line done';
+        document.getElementById('step3').className = 'step active';
+    }
+
+    function buildResultsHeader(cars) {
+        const cols = cars.map((car, i) => `
+            <div class="results-car-col">
+                <img src="${car.img}" alt="${car.name}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+                <div class="car-label-img" style="display:none">🚗</div>
+                <h3><span class="color-dot" style="background:${COLORS[i]}"></span>${car.name}</h3>
+                <div class="price-tag">${car.price}</div>
+            </div>
+        `).join('');
+
+        const colTemplate = '140px ' + cars.map(() => '1fr').join(' ');
+        document.getElementById('results-header').style.gridTemplateColumns = colTemplate;
+        document.getElementById('results-header').innerHTML = '<div></div>' + cols;
+    }
+
+    function buildTable(cars) {
+        const colTemplate = '140px ' + cars.map(() => '1fr').join(' ');
+
+        const specs = [
+            { section: 'المعلومات الأساسية' },
+            { label: 'السنة',        key: 'year',     type: 'text' },
+            { label: 'نوع الوقود',   key: 'fuel',     type: 'text' },
+            { label: 'ناقل الحركة',  key: 'trans',    type: 'text' },
+            { label: 'المدى',        key: 'range',    type: 'text', numKey: 'rangeNum', bestHigh: true },
+            { section: 'الأداء' },
+            { label: 'Engine Power', key: 'power',    type: 'bar',  bestHigh: true },
+            { label: 'Fuel Economy', key: 'economy',  type: 'bar',  bestHigh: true },
+            { label: 'Comfort',      key: 'comfort',  type: 'bar',  bestHigh: true },
+            { label: 'Safety',       key: 'safety',   type: 'bar',  bestHigh: true },
+        ];
+
+        let html = '';
+
+        // Header row
+        const headerCols = cars.map((car, i) => `<div class="row-val header-row-car" style="color:${COLORS[i]}">${car.name}</div>`).join('');
+        html += `<div class="compare-table-row header-row" style="grid-template-columns:${colTemplate}"><div class="row-label">المواصفة</div>${headerCols}</div>`;
+
+        specs.forEach(spec => {
+            if (spec.section) {
+                html += `<div class="compare-table-row section-row" style="grid-template-columns:${colTemplate}"><div class="row-label">${spec.section}</div>${cars.map(() => '<div></div>').join('')}</div>`;
+                return;
+            }
+
+            let vals;
+            if (spec.type === 'bar') {
+                const nums = cars.map(c => c[spec.key]);
+                const max = Math.max(...nums);
+                const min = Math.min(...nums);
+                vals = cars.map((c, i) => {
+                    const v = c[spec.key];
+                    const isBest = spec.bestHigh ? v === max : v === min;
+                    const isWorst = spec.bestHigh ? v === min : v === max;
+                    const cls = isBest ? 'best' : (isWorst && nums.length > 1 ? 'worst' : '');
+                    return `<div class="bar-cell">
+                        <div class="bar-mini"><div class="bar-mini-fill" style="width:${v}%;background:${COLORS[i]}"></div></div>
+                        <div class="bar-mini-val ${cls}">${v}%${isBest ? ' ✓' : ''}</div>
+                    </div>`;
+                }).join('');
+            } else {
+                const numKey = spec.numKey;
+                vals = cars.map((c, i) => {
+                    let cls = '';
+                    if (numKey) {
+                        const nums = cars.map(x => x[numKey]);
+                        const max = Math.max(...nums);
+                        const min = Math.min(...nums);
+                        if (spec.bestHigh && c[numKey] === max) cls = 'best';
+                        if (!spec.bestHigh && c[numKey] === min) cls = 'best';
+                    }
+                    return `<div class="row-val ${cls}" style="color:${cls ? '' : COLORS[i] + '99'}">${c[spec.key]}</div>`;
+                }).join('');
+            }
+
+            html += `<div class="compare-table-row" style="grid-template-columns:${colTemplate}"><div class="row-label">${spec.label}</div>${vals}</div>`;
+        });
+
+        document.getElementById('compare-table').innerHTML = html;
+    }
+
+    function buildRadarChart(cars) {
+        const ctx = document.getElementById('radarChart').getContext('2d');
+        if (radarChartInstance) radarChartInstance.destroy();
+
+        const datasets = cars.map((car, i) => ({
+            label: car.name,
+            data: [car.power, car.economy, car.comfort, car.safety, Math.round(car.rangeNum / 10), Math.round((2200000 - car.priceNum) / 20000)],
+            borderColor: COLORS[i],
+            backgroundColor: COLORS_BG[i],
+            borderWidth: 2,
+            pointBackgroundColor: COLORS[i],
+            pointRadius: 4,
+        }));
+
+        radarChartInstance = new Chart(ctx, {
+            type: 'radar',
+            data: {
+                labels: ['Power', 'Economy', 'Comfort', 'Safety', 'Range', 'Value'],
+                datasets
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: {
+                    r: {
+                        min: 0,
+                        max: 100,
+                        ticks: { stepSize: 20, font: { size: 11 }, color: '#94a3b8' },
+                        grid: { color: 'rgba(0,0,0,0.06)' },
+                        pointLabels: { font: { size: 13, weight: '600' }, color: '#334155' },
+                        angleLines: { color: 'rgba(0,0,0,0.06)' }
+                    }
+                }
+            }
+        });
+
+        // Legend
+        const legend = document.getElementById('chart-legend');
+        legend.innerHTML = cars.map((car, i) => `
+            <div class="legend-item">
+                <div class="legend-dot" style="background:${COLORS[i]}"></div>
+                ${car.name}
+            </div>
+        `).join('');
+    }
+
+    function buildWinner(cars) {
+        const scores = cars.map(c => c.power + c.economy + c.comfort + c.safety);
+        const maxScore = Math.max(...scores);
+        const winner = cars[scores.indexOf(maxScore)];
+        const winnerColor = COLORS[scores.indexOf(maxScore)];
+
+        document.getElementById('winner-section').innerHTML = `
+            <div class="winner-label">🏆 الأفضل في المقارنة</div>
+            <div class="winner-name" style="color:#fff">${winner.name.split(' ')[0]} <span style="color:${winnerColor}">${winner.name.split(' ').slice(1).join(' ')}</span></div>
+            <div class="winner-reason">إجمالي نقاط الأداء: ${maxScore} / 400 — أعلى تقييم في Power, Economy, Comfort & Safety</div>
+        `;
+    }
+
+    // ======= TABS =======
+    function switchTab(tab) {
+        document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+            btn.classList.toggle('active', (i === 0 && tab === 'table') || (i === 1 && tab === 'chart'));
+        });
+        document.getElementById('tab-table').classList.toggle('active', tab === 'table');
+        document.getElementById('tab-chart').classList.toggle('active', tab === 'chart');
+    }
+
+    // ======= HEADER SCROLL =======
+    let header = document.querySelector('.header');
+    let menuB = document.querySelector('#menu-btn');
+    let closeB = document.querySelector('#close-btn');
+    let sideB = document.querySelector('.side-bar');
+    let navB = document.querySelector('.side-bar .navbar-mobile');
+
+    window.onscroll = () => {
+        header.classList.toggle('active', window.scrollY > 0);
+        sideB.classList.remove('active');
+    };
+    menuB.onclick = () => sideB.classList.add('active');
+    closeB.onclick = () => sideB.classList.remove('active');
+    window.onclick = (e) => {
+        if (!navB.contains(e.target) && e.target !== menuB && !menuB.contains(e.target)) {
+            sideB.classList.remove('active');
+        }
+        if (e.target === document.getElementById('picker-overlay')) {
+            closePicker();
+        }
+    };
+
+    // Init
+    updateUI();
+    </script>
+</body>
+</html>
